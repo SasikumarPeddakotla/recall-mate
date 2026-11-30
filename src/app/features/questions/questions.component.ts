@@ -6,7 +6,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Category } from '../../core/database/models/category.model';
 import { Question } from '../../core/database/models/question.model';
 
-import { CategoryService } from '../categories/category.service';
+import { CategoryService } from '../../core/services/category.service';
 import { QuestionService } from './question.service';
 
 import {
@@ -193,7 +193,7 @@ export class QuestionsComponent implements OnInit {
     const id = Number(this.route.snapshot.paramMap.get('categoryId'));
 
     if (!Number.isSafeInteger(id) || id <= 0) {
-      await this.router.navigate(['/categories']);
+      await this.router.navigate(['/']);
       return;
     }
 
@@ -201,7 +201,7 @@ export class QuestionsComponent implements OnInit {
     this.category = await this.categoryService.getById(id);
 
     if (!this.category) {
-      await this.router.navigate(['/categories']);
+      await this.router.navigate(['/']);
       return;
     }
 

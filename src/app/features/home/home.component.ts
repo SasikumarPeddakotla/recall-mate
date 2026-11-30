@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 
 import { Category } from '../../core/database/models/category.model';
-import { CategoryService } from '../categories/category.service';
+import { CategoryService } from '../../core/services/category.service';
 import { QuestionService } from '../questions/question.service';
 
 import { QuestionImportService } from '../../core/services/question-import.service';

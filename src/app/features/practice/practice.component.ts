@@ -6,7 +6,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Category } from '../../core/database/models/category.model';
 import { Question } from '../../core/database/models/question.model';
 
-import { CategoryService } from '../categories/category.service';
+import { CategoryService } from '../../core/services/category.service';
 import { QuestionService } from '../questions/question.service';
 
 import { PracticeResult } from './practice-result.model';
@@ -100,7 +100,7 @@ export class PracticeComponent implements OnInit {
     const id = Number(routeId);
 
     if (!Number.isSafeInteger(id) || id <= 0) {
-      await this.router.navigate(['/categories']);
+      await this.router.navigate(['/']);
       return;
     }
 
@@ -108,7 +108,7 @@ export class PracticeComponent implements OnInit {
     this.category = await this.categoryService.getById(id);
 
     if (!this.category) {
-      await this.router.navigate(['/categories']);
+      await this.router.navigate(['/']);
       return;
     }
 
