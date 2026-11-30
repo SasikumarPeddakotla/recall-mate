@@ -45,6 +45,9 @@ export class PracticeComponent implements OnInit {
 
   isBookmarkPractice = false;
 
+  isMergedPractice = false;
+  mergedCategoryIds: number[] = [];
+
   constructor(
     private route: ActivatedRoute,
     private router: Router,
@@ -53,7 +56,48 @@ export class PracticeComponent implements OnInit {
   ) {}
 
   async ngOnInit(): Promise<void> {
-    const id = Number(this.route.snapshot.paramMap.get('categoryId'));
+    const routeId = this.route.snapshot.paramMap.get('categoryId');
+
+    this.isBookmarkPractice =
+      this.route.snapshot.queryParamMap.get('bookmarks') === 'true';
+
+    // Merged practice mode
+    if (routeId === 'merged') {
+      this.isMergedPractice = true;
+
+      const categoryIdsParam =
+        this.route.snapshot.queryParamMap.get('categoryIds');
+
+      if (!categoryIdsParam) {
+        await this.router.navigate(['/']);
+        return;
+      }
+
+      this.mergedCategoryIds = categoryIdsParam
+        .split(',')
+        .map((id) => Number(id))
+        .filter((id) => Number.isSafeInteger(id) && id > 0);
+
+      if (this.mergedCategoryIds.length < 2) {
+        await this.router.navigate(['/']);
+        return;
+      }
+
+      const questionGroups = await Promise.all(
+        this.mergedCategoryIds.map((id) =>
+          this.questionService.getByCategory(id),
+        ),
+      );
+
+      const combinedQuestions = questionGroups.flat();
+
+      this.questions = this.shuffleQuestions(combinedQuestions);
+      this.isLoading = false;
+      return;
+    }
+
+    // Normal single-category practice mode
+    const id = Number(routeId);
 
     if (!Number.isSafeInteger(id) || id <= 0) {
       await this.router.navigate(['/categories']);
@@ -67,9 +111,6 @@ export class PracticeComponent implements OnInit {
       await this.router.navigate(['/categories']);
       return;
     }
-
-    this.isBookmarkPractice =
-      this.route.snapshot.queryParamMap.get('bookmarks') === 'true';
 
     const savedQuestions = await this.questionService.getByCategory(id);
 
@@ -167,8 +208,12 @@ export class PracticeComponent implements OnInit {
     this.resetCurrentQuestion();
   }
 
-  // Navigates back to the category's question list.
   goBack(): void {
+    if (this.isMergedPractice) {
+      this.router.navigate(['/']);
+      return;
+    }
+
     this.router.navigate(['/categories', this.categoryId, 'questions']);
   }
 

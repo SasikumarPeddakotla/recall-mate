@@ -12,7 +12,9 @@
 
     <div class="header-info">
       <p>NOW PRACTISING</p>
-      <h1>{{ category?.name }}</h1>
+      <h1>
+        {{ isMergedPractice ? "Merged Practice" : category?.name }}
+      </h1>
     </div>
   </header>
 
@@ -25,7 +27,13 @@
 
     <h2>No questions available</h2>
 
-    <p>Add some questions to this category before practising.</p>
+    <p>
+      {{
+        isMergedPractice
+          ? "The selected collections don't contain any questions."
+          : "Add some questions to this category before practising."
+      }}
+    </p>
 
     <button class="primary-button" type="button" (click)="goBack()">
       Back to questions

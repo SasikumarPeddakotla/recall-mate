@@ -115,12 +115,21 @@
     <!-- Collection count -->
     <section class="collection-section">
       <div class="collection-section-header">
-        <h2>Collections</h2>
+        <div>
+          <h2>Collections</h2>
 
-        <span class="collection-count">
-          {{ categories.length }}
-          {{ categories.length === 1 ? "collection" : "collections" }}
-        </span>
+          <span class="collection-count">
+            {{ categories.length }}
+            {{ categories.length === 1 ? "collection" : "collections" }}
+          </span>
+        </div>
+        <button
+          class="merge-practice-button"
+          type="button"
+          (click)="openMergePractice()"
+        >
+          Merge Practice
+        </button>
       </div>
 
       <!-- Loading -->
@@ -434,4 +443,86 @@
       </div>
     </form>
   </section>
+</div>
+
+<!-- Merge Practice Dialog -->
+<div
+  class="dialog-overlay"
+  *ngIf="showMergeDialog"
+  (click)="closeMergeDialog()"
+>
+  <div class="merge-dialog" (click)="$event.stopPropagation()">
+    <div class="merge-dialog-header">
+      <div>
+        <h2>Merge Practice</h2>
+        <p>Select collections to practice together.</p>
+      </div>
+
+      <button
+        class="dialog-close-button"
+        type="button"
+        (click)="closeMergeDialog()"
+        aria-label="Close dialog"
+      >
+        &times;
+      </button>
+    </div>
+
+    <div class="merge-selection-header">
+      <span> {{ selectedMergeCategoryIds.length }} selected </span>
+
+      <button
+        type="button"
+        class="select-all-button"
+        (click)="toggleSelectAllMergeCategories()"
+      >
+        {{
+          selectedMergeCategoryIds.length === categories.length
+            ? "Deselect all"
+            : "Select all"
+        }}
+      </button>
+    </div>
+
+    <div class="merge-collection-list">
+      <label
+        class="merge-collection-item"
+        *ngFor="let item of categories"
+        [class.selected]="selectedMergeCategoryIds.includes(item.category.id!)"
+      >
+        <input
+          type="checkbox"
+          [checked]="selectedMergeCategoryIds.includes(item.category.id!)"
+          (change)="toggleMergeCategory(item.category.id!)"
+        />
+
+        <div class="merge-collection-info">
+          <span class="merge-collection-name">
+            {{ item.category.name }}
+          </span>
+
+          <span class="merge-collection-count">
+            {{ item.questionCount }}
+            {{ item.questionCount === 1 ? "question" : "questions" }}
+          </span>
+        </div>
+      </label>
+    </div>
+
+    <div class="merge-dialog-footer">
+      <div class="merge-summary">
+        <strong>{{ selectedMergeQuestionCount }}</strong>
+        <span>questions selected</span>
+      </div>
+
+      <button
+        class="merge-start-button"
+        type="button"
+        [disabled]="selectedMergeCategoryIds.length < 2"
+        (click)="startMergedPractice()"
+      >
+        Start Practice
+      </button>
+    </div>
+  </div>
 </div>

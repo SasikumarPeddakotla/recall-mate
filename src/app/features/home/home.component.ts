@@ -49,6 +49,9 @@ export class HomeComponent implements OnInit {
   isImporting = false;
   importError = '';
 
+  showMergeDialog = false;
+  selectedMergeCategoryIds: number[] = [];
+
   constructor(
     private categoryService: CategoryService,
     private questionService: QuestionService,
@@ -369,5 +372,67 @@ export class HomeComponent implements OnInit {
     document.body.removeChild(link);
 
     URL.revokeObjectURL(url);
+  }
+
+  openMergePractice(): void {
+    this.selectedMergeCategoryIds = [];
+    this.showMergeDialog = true;
+    this.activeMenuCategoryId = null;
+  }
+
+  closeMergeDialog(): void {
+    this.showMergeDialog = false;
+    this.selectedMergeCategoryIds = [];
+  }
+
+  toggleMergeCategory(categoryId: number): void {
+    if (this.selectedMergeCategoryIds.includes(categoryId)) {
+      this.selectedMergeCategoryIds = this.selectedMergeCategoryIds.filter(
+        (id) => id !== categoryId,
+      );
+    } else {
+      this.selectedMergeCategoryIds = [
+        ...this.selectedMergeCategoryIds,
+        categoryId,
+      ];
+    }
+  }
+
+  get selectedMergeQuestionCount(): number {
+    return this.categories
+      .filter(({ category }) =>
+        this.selectedMergeCategoryIds.includes(category.id!),
+      )
+      .reduce((total, item) => total + item.questionCount, 0);
+  }
+
+  async startMergedPractice(): Promise<void> {
+    if (this.selectedMergeCategoryIds.length < 2) {
+      return;
+    }
+
+    const categoryIds = this.selectedMergeCategoryIds.join(',');
+
+    this.showMergeDialog = false;
+
+    const success = await this.router.navigate(
+      ['/categories', 'merged', 'practice'],
+      {
+        queryParams: { categoryIds },
+      },
+    );
+
+    console.log('Navigation success:', success);
+    console.log('Current URL:', this.router.url);
+  }
+
+  toggleSelectAllMergeCategories(): void {
+    if (this.selectedMergeCategoryIds.length === this.categories.length) {
+      this.selectedMergeCategoryIds = [];
+    } else {
+      this.selectedMergeCategoryIds = this.categories.map(
+        (item) => item.category.id!,
+      );
+    }
   }
 }
