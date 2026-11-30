@@ -20,6 +20,8 @@ interface BulkQuestion {
   acceptedAnswers?: string;
 }
 
+type DialogMode = 'question' | 'bulk' | 'import' | null;
+
 @Component({
   selector: 'app-questions',
   standalone: true,
@@ -33,21 +35,95 @@ export class QuestionsComponent implements OnInit {
 
   questions: Question[] = [];
 
+  // ─────────────────────────────────────────────
+  // Dialog state
+  // ─────────────────────────────────────────────
+
+  dialogMode: DialogMode = null;
+
+  // Compatibility properties for the existing HTML.
+  // These will be simplified when we update the template.
+
+  get showForm(): boolean {
+    return this.dialogMode === 'question';
+  }
+
+  set showForm(value: boolean) {
+    if (value) {
+      this.dialogMode = 'question';
+    } else if (this.dialogMode === 'question') {
+      this.dialogMode = null;
+    }
+  }
+
+  get showBulkForm(): boolean {
+    return this.dialogMode === 'bulk';
+  }
+
+  set showBulkForm(value: boolean) {
+    if (value) {
+      this.dialogMode = 'bulk';
+    } else if (this.dialogMode === 'bulk') {
+      this.dialogMode = null;
+    }
+  }
+
+  get showImportForm(): boolean {
+    return this.dialogMode === 'import';
+  }
+
+  set showImportForm(value: boolean) {
+    if (value) {
+      this.dialogMode = 'import';
+    } else if (this.dialogMode === 'import') {
+      this.dialogMode = null;
+    }
+  }
+
+  closeDialog(): void {
+    if (this.isImporting || this.isBulkSaving) {
+      return;
+    }
+
+    this.dialogMode = null;
+
+    this.editingId = null;
+    this.questionText = '';
+    this.answerText = '';
+    this.acceptedAnswersText = '';
+
+    this.importQuestions = [];
+    this.importFileName = '';
+    this.importError = '';
+    this.importMessage = '';
+  }
+
+  // ─────────────────────────────────────────────
   // Question search
+  // ─────────────────────────────────────────────
+
   searchTerm = '';
 
+  // ─────────────────────────────────────────────
   // Question filter
+  // ─────────────────────────────────────────────
+
   showBookmarkedOnly = false;
   showFilterMenu = false;
 
-  showForm = false;
+  // ─────────────────────────────────────────────
+  // Single question form
+  // ─────────────────────────────────────────────
+
   editingId: number | null = null;
 
   questionText = '';
   answerText = '';
   acceptedAnswersText = '';
 
-  showBulkForm = false;
+  // ─────────────────────────────────────────────
+  // Bulk question form
+  // ─────────────────────────────────────────────
 
   bulkQuestions: BulkQuestion[] = [
     { question: '', answer: '', acceptedAnswers: '' },
@@ -56,15 +132,33 @@ export class QuestionsComponent implements OnInit {
   isBulkSaving = false;
   bulkMessage = '';
 
+  // ─────────────────────────────────────────────
   // Import questions
-  showImportForm = false;
+  // ─────────────────────────────────────────────
+
   importQuestions: ImportQuestion[] = [];
   importFileName = '';
+
   isImporting = false;
   importMessage = '';
   importError = '';
 
+  // ─────────────────────────────────────────────
+  // Header menu
+  // ─────────────────────────────────────────────
+
   showHeaderMenu = false;
+
+  // ─────────────────────────────────────────────
+  // Question detail
+  // ─────────────────────────────────────────────
+
+  showQuestionActions = false;
+  selectedQuestion: Question | null = null;
+
+  // ─────────────────────────────────────────────
+  // Document click
+  // ─────────────────────────────────────────────
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
@@ -79,6 +173,10 @@ export class QuestionsComponent implements OnInit {
     }
   }
 
+  // ─────────────────────────────────────────────
+  // Constructor
+  // ─────────────────────────────────────────────
+
   constructor(
     private route: ActivatedRoute,
     private router: Router,
@@ -86,6 +184,10 @@ export class QuestionsComponent implements OnInit {
     private questionService: QuestionService,
     private questionImportService: QuestionImportService,
   ) {}
+
+  // ─────────────────────────────────────────────
+  // Initialization
+  // ─────────────────────────────────────────────
 
   async ngOnInit(): Promise<void> {
     const id = Number(this.route.snapshot.paramMap.get('categoryId'));
@@ -110,28 +212,17 @@ export class QuestionsComponent implements OnInit {
     this.questions = await this.questionService.getByCategory(this.categoryId);
   }
 
-  // Toggles the bookmark status of a question.
-  async toggleBookmark(question: Question): Promise<void> {
-    if (!question.id) {
-      return;
-    }
+  // ─────────────────────────────────────────────
+  // Question filtering
+  // ─────────────────────────────────────────────
 
-    await this.questionService.toggleBookmark(question.id);
-
-    // Update the displayed icon immediately.
-    question.isBookmarked = !question.isBookmarked;
-  }
-
-  // Returns questions matching the selected filter and search term.
   get filteredQuestions(): Question[] {
     let filtered = this.questions;
 
-    // Apply bookmark filter.
     if (this.showBookmarkedOnly) {
       filtered = filtered.filter((item) => item.isBookmarked === true);
     }
 
-    // Apply search filter.
     const term = this.searchTerm.trim().toLowerCase();
 
     if (!term) {
@@ -152,21 +243,44 @@ export class QuestionsComponent implements OnInit {
     });
   }
 
-  // Selects whether to show all or bookmarked questions.
+  get filteredQuestionCount(): number {
+    return this.filteredQuestions.length;
+  }
+
   setBookmarkFilter(bookmarkedOnly: boolean): void {
     this.showBookmarkedOnly = bookmarkedOnly;
     this.showFilterMenu = false;
   }
 
-  // Returns the number of questions currently displayed.
-  get filteredQuestionCount(): number {
-    return this.filteredQuestions.length;
-  }
-
-  // Clears the question search.
   clearSearch(): void {
     this.searchTerm = '';
   }
+
+  // ─────────────────────────────────────────────
+  // Bookmark
+  // ─────────────────────────────────────────────
+
+  async toggleBookmark(question: Question): Promise<void> {
+    if (!question.id) {
+      return;
+    }
+
+    await this.questionService.toggleBookmark(question.id);
+
+    question.isBookmarked = !question.isBookmarked;
+  }
+
+  get bookmarkedCount(): number {
+    return this.questions.filter((item) => item.isBookmarked === true).length;
+  }
+
+  get hasBookmarkedQuestions(): boolean {
+    return this.bookmarkedCount > 0;
+  }
+
+  // ─────────────────────────────────────────────
+  // Export
+  // ─────────────────────────────────────────────
 
   async exportQuestions(): Promise<void> {
     if (this.questions.length === 0) {
@@ -203,28 +317,46 @@ export class QuestionsComponent implements OnInit {
     URL.revokeObjectURL(url);
   }
 
+  // ─────────────────────────────────────────────
+  // Add question
+  // ─────────────────────────────────────────────
+
   openCreateForm(): void {
     this.resetForm();
-    this.showForm = true;
+    this.dialogMode = 'question';
   }
 
+  // ─────────────────────────────────────────────
+  // Edit question
+  // ─────────────────────────────────────────────
+
   openEditForm(question: Question): void {
+    this.resetForm();
+
     this.editingId = question.id!;
     this.questionText = question.question;
     this.answerText = question.answer;
+
     this.acceptedAnswersText = (question.acceptedAnswers ?? []).join('\n');
-    this.showForm = true;
+
+    this.dialogMode = 'question';
   }
+
+  // ─────────────────────────────────────────────
+  // Save question
+  // ─────────────────────────────────────────────
 
   async saveQuestion(): Promise<void> {
     const question = this.questionText.trim();
     const answer = this.answerText.trim();
 
-    if (!question || !answer) return;
+    if (!question || !answer) {
+      return;
+    }
 
     const acceptedAnswers = this.acceptedAnswersText
       .split('\n')
-      .map((answer) => answer.trim())
+      .map((item) => item.trim())
       .filter(Boolean);
 
     if (this.editingId !== null) {
@@ -244,40 +376,52 @@ export class QuestionsComponent implements OnInit {
     }
 
     await this.loadQuestions();
+
     this.resetForm();
   }
 
+  resetForm(): void {
+    this.dialogMode = null;
+
+    this.editingId = null;
+    this.questionText = '';
+    this.answerText = '';
+    this.acceptedAnswersText = '';
+  }
+
+  // ─────────────────────────────────────────────
+  // Delete question
+  // ─────────────────────────────────────────────
+
   async deleteQuestion(question: Question): Promise<void> {
-    if (!question.id) return;
+    if (!question.id) {
+      return;
+    }
 
     const confirmed = window.confirm(
       'Are you sure you want to delete this question?',
     );
 
-    if (!confirmed) return;
+    if (!confirmed) {
+      return;
+    }
 
     await this.questionService.delete(question.id);
     await this.loadQuestions();
   }
 
-  resetForm(): void {
-    this.showForm = false;
-    this.editingId = null;
-    this.questionText = '';
-    this.answerText = '';
-    this.acceptedAnswersText = '';
-    this.showBulkForm = false;
-  }
+  // ─────────────────────────────────────────────
+  // Navigation
+  // ─────────────────────────────────────────────
 
   goBack(): void {
-    this.router.navigate(['/categories']);
+    this.router.navigate(['/']);
   }
 
   startPractice(): void {
     this.router.navigate(['/categories', this.categoryId, 'practice']);
   }
 
-  // Starts a practice session with bookmarked questions only.
   startBookmarkedPractice(): void {
     const bookmarkedCount = this.questions.filter(
       (question) => question.isBookmarked,
@@ -292,15 +436,22 @@ export class QuestionsComponent implements OnInit {
     });
   }
 
+  // ─────────────────────────────────────────────
+  // Bulk add
+  // ─────────────────────────────────────────────
+
   openBulkForm(): void {
     this.resetForm();
-    this.showBulkForm = true;
+
+    this.bulkMessage = '';
 
     this.bulkQuestions = [
       { question: '', answer: '', acceptedAnswers: '' },
       { question: '', answer: '', acceptedAnswers: '' },
       { question: '', answer: '', acceptedAnswers: '' },
     ];
+
+    this.dialogMode = 'bulk';
   }
 
   addBulkQuestion(): void {
@@ -312,19 +463,29 @@ export class QuestionsComponent implements OnInit {
   }
 
   removeBulkQuestion(index: number): void {
-    if (this.bulkQuestions.length <= 1) return;
+    if (this.bulkQuestions.length <= 1) {
+      return;
+    }
 
     this.bulkQuestions.splice(index, 1);
   }
 
   closeBulkForm(): void {
-    this.showBulkForm = false;
+    if (this.isBulkSaving) {
+      return;
+    }
+
+    this.dialogMode = null;
 
     this.bulkQuestions = [{ question: '', answer: '', acceptedAnswers: '' }];
+
+    this.bulkMessage = '';
   }
 
   async saveBulkQuestions(): Promise<void> {
-    if (this.isBulkSaving) return;
+    if (this.isBulkSaving) {
+      return;
+    }
 
     const validQuestions = this.bulkQuestions
       .map((item) => ({
@@ -359,10 +520,26 @@ export class QuestionsComponent implements OnInit {
       this.bulkMessage = `${savedCount} questions added successfully.`;
     } catch (error) {
       console.error('Failed to save bulk questions:', error);
+
       this.bulkMessage = 'Unable to save questions. Please try again.';
     } finally {
       this.isBulkSaving = false;
     }
+  }
+
+  // ─────────────────────────────────────────────
+  // Import
+  // ─────────────────────────────────────────────
+
+  openImportForm(): void {
+    this.resetForm();
+
+    this.importQuestions = [];
+    this.importFileName = '';
+    this.importError = '';
+    this.importMessage = '';
+
+    this.dialogMode = 'import';
   }
 
   async onImportFileSelected(event: Event): Promise<void> {
@@ -374,7 +551,9 @@ export class QuestionsComponent implements OnInit {
     this.importError = '';
     this.importMessage = '';
 
-    if (!file) return;
+    if (!file) {
+      return;
+    }
 
     if (!file.name.toLowerCase().endsWith('.json')) {
       this.importError = 'Please select a JSON file.';
@@ -429,6 +608,7 @@ export class QuestionsComponent implements OnInit {
 
       if (uniqueQuestions.length === 0) {
         this.importMessage = `No new questions to import. All ${skippedCount} questions were duplicates.`;
+
         return;
       }
 
@@ -445,7 +625,7 @@ export class QuestionsComponent implements OnInit {
           ? `${skippedCount} duplicate questions skipped.`
           : '');
 
-      this.showImportForm = false;
+      this.dialogMode = null;
       this.importQuestions = [];
       this.importFileName = '';
     } catch (error) {
@@ -460,13 +640,61 @@ export class QuestionsComponent implements OnInit {
     }
   }
 
-  // Returns the number of bookmarked questions.
-  get bookmarkedCount(): number {
-    return this.questions.filter((item) => item.isBookmarked === true).length;
+  // ─────────────────────────────────────────────
+  // Collection information
+  // ─────────────────────────────────────────────
+
+  get collectionSubtitle(): string {
+    const count = this.questions.length;
+
+    return `${count} ${count === 1 ? 'question' : 'questions'}`;
   }
 
-  // Checks whether the category has bookmarked questions.
-  get hasBookmarkedQuestions(): boolean {
-    return this.bookmarkedCount > 0;
+  // ─────────────────────────────────────────────
+  // Question detail
+  // ─────────────────────────────────────────────
+
+  closeQuestionActions(): void {
+    this.showQuestionActions = false;
+  }
+
+  openQuestionDetail(question: Question): void {
+    this.selectedQuestion = question;
+  }
+
+  closeQuestionDetail(): void {
+    this.selectedQuestion = null;
+  }
+
+  editSelectedQuestion(): void {
+    if (!this.selectedQuestion) {
+      return;
+    }
+
+    const question = this.selectedQuestion;
+
+    this.closeQuestionDetail();
+    this.openEditForm(question);
+  }
+
+  async deleteSelectedQuestion(): Promise<void> {
+    if (!this.selectedQuestion) {
+      return;
+    }
+
+    const question = this.selectedQuestion;
+
+    const confirmed = window.confirm(
+      'Are you sure you want to delete this question?',
+    );
+
+    if (!confirmed || !question.id) {
+      return;
+    }
+
+    await this.questionService.delete(question.id);
+
+    this.closeQuestionDetail();
+    await this.loadQuestions();
   }
 }

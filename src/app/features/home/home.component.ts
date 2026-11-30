@@ -1,5 +1,6 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, HostListener, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 
 import { Category } from '../../core/database/models/category.model';
@@ -11,19 +12,37 @@ interface CategoryWithCount {
   questionCount: number;
 }
 
+type SortOption = 'name' | 'recent' | 'questions';
+
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
 })
 export class HomeComponent implements OnInit {
   categories: CategoryWithCount[] = [];
 
-  totalCategories = 0;
-  totalQuestions = 0;
+  searchTerm = '';
+  sortOption: SortOption = 'name';
+
   isLoading = true;
+
+  showCreateDialog = false;
+  newCategoryName = '';
+  newCategoryDescription = '';
+  isCreating = false;
+  createError = '';
+
+  activeMenuCategoryId: number | null = null;
+
+  showRenameDialog = false;
+  renamingCategoryId: number | null = null;
+  renameCategoryName = '';
+  renameCategoryDescription = '';
+  renameError = '';
+  isRenaming = false;
 
   constructor(
     private categoryService: CategoryService,
@@ -32,10 +51,15 @@ export class HomeComponent implements OnInit {
   ) {}
 
   async ngOnInit(): Promise<void> {
-    await this.loadDashboard();
+    await this.loadLibrary();
   }
 
-  async loadDashboard(): Promise<void> {
+  @HostListener('document:click')
+  onDocumentClick(): void {
+    this.activeMenuCategoryId = null;
+  }
+
+  async loadLibrary(): Promise<void> {
     this.isLoading = true;
 
     try {
@@ -47,25 +71,215 @@ export class HomeComponent implements OnInit {
           questionCount: await this.questionService.getCount(category.id!),
         })),
       );
-
-      this.totalCategories = this.categories.length;
-
-      this.totalQuestions = this.categories.reduce(
-        (total, item) => total + item.questionCount,
-        0,
-      );
     } catch (error) {
-      console.error('Unable to load dashboard:', error);
+      console.error('Unable to load library:', error);
     } finally {
       this.isLoading = false;
     }
   }
 
-  createCategory(): void {
-    this.router.navigate(['/categories']);
+  get filteredCategories(): CategoryWithCount[] {
+    const term = this.searchTerm.trim().toLowerCase();
+
+    let result = this.categories.filter(({ category }) => {
+      return (
+        !term ||
+        category.name.toLowerCase().includes(term) ||
+        (category.description ?? '').toLowerCase().includes(term)
+      );
+    });
+
+    result = [...result];
+
+    switch (this.sortOption) {
+      case 'name':
+        result.sort((a, b) => a.category.name.localeCompare(b.category.name));
+        break;
+
+      case 'recent':
+        result.sort(
+          (a, b) =>
+            new Date(b.category.updatedAt).getTime() -
+            new Date(a.category.updatedAt).getTime(),
+        );
+        break;
+
+      case 'questions':
+        result.sort((a, b) => b.questionCount - a.questionCount);
+        break;
+    }
+
+    return result;
+  }
+
+  get totalQuestions(): number {
+    return this.categories.reduce(
+      (total, item) => total + item.questionCount,
+      0,
+    );
   }
 
   openCategory(category: Category): void {
     this.router.navigate(['/categories', category.id, 'questions']);
+  }
+
+  openCreateDialog(): void {
+    this.newCategoryName = '';
+    this.newCategoryDescription = '';
+    this.createError = '';
+    this.showCreateDialog = true;
+    this.activeMenuCategoryId = null;
+  }
+
+  closeCreateDialog(): void {
+    if (this.isCreating) return;
+
+    this.showCreateDialog = false;
+    this.createError = '';
+  }
+
+  async createCategory(): Promise<void> {
+    const name = this.newCategoryName.trim();
+
+    if (!name) {
+      this.createError = 'Please enter a collection name.';
+      return;
+    }
+
+    this.isCreating = true;
+    this.createError = '';
+
+    try {
+      await this.categoryService.create(name, this.newCategoryDescription);
+
+      await this.loadLibrary();
+
+      this.showCreateDialog = false;
+      this.newCategoryName = '';
+      this.newCategoryDescription = '';
+    } catch (error) {
+      console.error('Unable to create collection:', error);
+      this.createError = 'Unable to create the collection.';
+    } finally {
+      this.isCreating = false;
+    }
+  }
+
+  toggleMenu(categoryId: number): void {
+    this.activeMenuCategoryId =
+      this.activeMenuCategoryId === categoryId ? null : categoryId;
+  }
+
+  renameCategory(item: CategoryWithCount): void {
+    this.activeMenuCategoryId = null;
+
+    this.renamingCategoryId = item.category.id!;
+    this.renameCategoryName = item.category.name;
+    this.renameCategoryDescription = item.category.description ?? '';
+    this.renameError = '';
+    this.showRenameDialog = true;
+  }
+
+  closeRenameDialog(): void {
+    if (this.isRenaming) return;
+
+    this.showRenameDialog = false;
+    this.renamingCategoryId = null;
+    this.renameError = '';
+  }
+
+  async saveRename(): Promise<void> {
+    const name = this.renameCategoryName.trim();
+
+    if (!name) {
+      this.renameError = 'Please enter a collection name.';
+      return;
+    }
+
+    if (this.renamingCategoryId === null) return;
+
+    this.isRenaming = true;
+    this.renameError = '';
+
+    try {
+      await this.categoryService.update(
+        this.renamingCategoryId,
+        name,
+        this.renameCategoryDescription,
+      );
+
+      await this.loadLibrary();
+
+      this.showRenameDialog = false;
+      this.renamingCategoryId = null;
+    } catch (error) {
+      console.error('Unable to rename collection:', error);
+      this.renameError = 'Unable to rename the collection.';
+    } finally {
+      this.isRenaming = false;
+    }
+  }
+
+  async deleteCategory(item: CategoryWithCount): Promise<void> {
+    this.activeMenuCategoryId = null;
+
+    const confirmed = window.confirm(
+      `Delete "${item.category.name}" and all its questions? This cannot be undone.`,
+    );
+
+    if (!confirmed || !item.category.id) return;
+
+    await this.categoryService.delete(item.category.id);
+    await this.loadLibrary();
+  }
+
+  trackByCategory(index: number, item: CategoryWithCount): number {
+    return item.category.id ?? index;
+  }
+
+  async exportCategory(item: CategoryWithCount): Promise<void> {
+    this.activeMenuCategoryId = null;
+
+    const categoryId = item.category.id;
+
+    if (!categoryId) return;
+
+    const questions = await this.questionService.getByCategory(categoryId);
+
+    if (questions.length === 0) {
+      window.alert('This collection has no questions to export.');
+      return;
+    }
+
+    const exportData = {
+      format: 'RecallMate',
+      version: 1,
+      questions: questions.map((question) => ({
+        question: question.question,
+        answer: question.answer,
+        acceptedAnswers: question.acceptedAnswers ?? [],
+      })),
+    };
+
+    const json = JSON.stringify(exportData, null, 2);
+
+    const blob = new Blob([json], {
+      type: 'application/json',
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+
+    link.href = url;
+    link.download = `${item.category.name
+      .trim()
+      .replace(/[\\/:*?"<>|]/g, '-')
+      .replace(/\s+/g, '-')}-questions.json`;
+
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    URL.revokeObjectURL(url);
   }
 }

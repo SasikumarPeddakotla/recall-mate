@@ -1,99 +1,393 @@
-<div class="home-container">
-  <header class="header">
+<div class="library-page">
+  <!-- Header -->
+  <header class="library-header">
     <div class="brand">
-      <div class="brand-icon">R</div>
-      <span>RecallMate</span>
-    </div>
-
-    <!-- <button class="profile-button" aria-label="Profile">
-      <span>U</span>
-    </button> -->
-  </header>
-
-  <section class="welcome-section">
-    <p class="greeting">YOUR PERSONAL PRACTICE PARTNER</p>
-
-    <h1>
-      Train your memory.<br />
-      <span>One question at a time.</span>
-    </h1>
-
-    <p class="description">
-      Create your own question collections and practise whenever you want.
-    </p>
-  </section>
-
-  <!-- Dashboard statistics -->
-  <section class="stats-section">
-    <div class="stat-card">
-      <span class="stat-value">{{ totalCategories }}</span>
-      <span class="stat-label">Categories</span>
-    </div>
-
-    <div class="stat-card">
-      <span class="stat-value">{{ totalQuestions }}</span>
-      <span class="stat-label">Questions</span>
-    </div>
-  </section>
-
-  <!-- Category list -->
-  <section class="categories-section">
-    <div class="section-header">
-      <div>
-        <h2>Your categories</h2>
-        <p>Choose a topic to practise</p>
+      <div class="brand-mark">
+        <span>R</span>
       </div>
 
-      <button class="add-button" (click)="createCategory()">
-        Manage Categories
+      <span class="brand-name">RecallMate</span>
+    </div>
+  </header>
+
+  <!-- Library -->
+  <main class="library-content">
+    <section class="library-heading">
+      <div class="heading-copy">
+        <h1>Library</h1>
+        <p>Your collections, ready for recall.</p>
+      </div>
+
+      <button class="create-button" type="button" (click)="openCreateDialog()">
+        <span class="create-icon">+</span>
+        <span>New collection</span>
       </button>
-    </div>
+    </section>
 
-    <!-- Loading -->
-    <div class="loading-state" *ngIf="isLoading">
-      Loading your categories...
-    </div>
+    <!-- Search and sorting -->
+    <section class="library-toolbar">
+      <div class="search-box">
+        <span class="search-icon" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+          >
+            <circle cx="10.8" cy="10.8" r="7"></circle>
+            <path d="M16 16l4.2 4.2"></path>
+          </svg>
+        </span>
 
-    <!-- Empty state -->
-    <div class="empty-state" *ngIf="!isLoading && categories.length === 0">
-      <div class="empty-icon">📚</div>
+        <input
+          type="search"
+          placeholder="Search collections"
+          [(ngModel)]="searchTerm"
+          aria-label="Search collections"
+        />
 
-      <h3>Your question bank is empty</h3>
+        <button
+          *ngIf="searchTerm"
+          type="button"
+          class="clear-search"
+          (click)="searchTerm = ''"
+          aria-label="Clear search"
+        >
+          ×
+        </button>
+      </div>
 
-      <p>
-        Create your first category and start building your personal question
-        bank.
-      </p>
+      <div class="sort-control">
+        <!-- <label for="collection-sort">Sort</label> -->
 
-      <button class="primary-button" (click)="createCategory()">
-        Create your first category
-      </button>
-    </div>
+        <select id="collection-sort" [(ngModel)]="sortOption">
+          <option value="name">A–Z</option>
+          <option value="recent">Recently updated</option>
+          <option value="questions">Most questions</option>
+        </select>
+      </div>
+    </section>
 
-    <!-- Actual categories -->
-    <div class="category-list" *ngIf="!isLoading && categories.length > 0">
-      <article
-        class="category-card"
-        *ngFor="let item of categories"
-        (click)="openCategory(item.category)"
-      >
-        <div class="category-icon">📖</div>
+    <!-- Collection count -->
+    <section class="collection-section">
+      <div class="collection-section-header">
+        <h2>Collections</h2>
 
-        <div class="category-info">
-          <h3>{{ item.category.name }}</h3>
+        <span class="collection-count">
+          {{ categories.length }}
+          {{ categories.length === 1 ? "collection" : "collections" }}
+        </span>
+      </div>
 
-          <p *ngIf="item.category.description">
-            {{ item.category.description }}
-          </p>
+      <!-- Loading -->
+      <div class="loading-state" *ngIf="isLoading">
+        <div class="loading-spinner"></div>
+        <p>Loading your library...</p>
+      </div>
 
-          <p>
-            {{ item.questionCount }}
-            {{ item.questionCount === 1 ? "question" : "questions" }}
-          </p>
+      <!-- Empty library -->
+      <div class="empty-state" *ngIf="!isLoading && categories.length === 0">
+        <div class="empty-illustration">
+          <svg
+            viewBox="0 0 64 64"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <rect
+              x="12"
+              y="17"
+              width="40"
+              height="34"
+              rx="8"
+              fill="var(--color-primary-light)"
+            />
+            <path
+              d="M20 17V13.5C20 11.6 21.6 10 23.5 10H40.5C42.4 10 44 11.6 44 13.5V17"
+              stroke="var(--color-primary)"
+              stroke-width="2"
+            />
+            <path
+              d="M23 29H41M23 36H36"
+              stroke="var(--color-primary)"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+          </svg>
         </div>
 
-        <span class="category-arrow">›</span>
-      </article>
+        <h3>Start building your library</h3>
+
+        <p>
+          Create a collection for a topic and add questions to start practising
+          active recall.
+        </p>
+
+        <button
+          class="empty-create-button"
+          type="button"
+          (click)="openCreateDialog()"
+        >
+          Create your first collection
+        </button>
+      </div>
+
+      <!-- No search results -->
+      <div
+        class="no-results"
+        *ngIf="
+          !isLoading && categories.length > 0 && filteredCategories.length === 0
+        "
+      >
+        <p>No collections found.</p>
+        <button type="button" (click)="searchTerm = ''">Clear search</button>
+      </div>
+
+      <!-- Collection list -->
+      <div
+        class="collection-list"
+        *ngIf="!isLoading && filteredCategories.length > 0"
+      >
+        <article
+          class="collection-row"
+          *ngFor="let item of filteredCategories; trackBy: trackByCategory"
+          (click)="openCategory(item.category)"
+        >
+          <div class="collection-symbol">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M3.5 6.5A2.5 2.5 0 016 4h4.5l2 2H18a2.5 2.5 0 012.5 2.5v9A2.5 2.5 0 0118 20H6a2.5 2.5 0 01-2.5-2.5z"
+              />
+            </svg>
+          </div>
+
+          <div class="collection-info">
+            <h3>{{ item.category.name }}</h3>
+
+            <p>
+              {{ item.questionCount }}
+              {{ item.questionCount === 1 ? "question" : "questions" }}
+            </p>
+          </div>
+
+          <div class="collection-actions">
+            <button
+              type="button"
+              class="menu-button"
+              aria-label="Collection actions"
+              (click)="toggleMenu(item.category.id!); $event.stopPropagation()"
+            >
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <circle cx="5" cy="12" r="1.7"></circle>
+                <circle cx="12" cy="12" r="1.7"></circle>
+                <circle cx="19" cy="12" r="1.7"></circle>
+              </svg>
+            </button>
+
+            <span class="row-chevron" aria-hidden="true">›</span>
+
+            <!-- Context menu -->
+            <div
+              class="context-menu"
+              *ngIf="activeMenuCategoryId === item.category.id"
+              (click)="$event.stopPropagation()"
+            >
+              <button type="button" (click)="renameCategory(item)">
+                Rename
+              </button>
+
+              <button type="button" (click)="exportCategory(item)">
+                Export questions
+              </button>
+
+              <button
+                type="button"
+                class="danger-action"
+                (click)="deleteCategory(item)"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Create collection dialog -->
+<div
+  class="dialog-backdrop"
+  *ngIf="showCreateDialog"
+  (click)="closeCreateDialog()"
+>
+  <section
+    class="create-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="dialog-title"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="dialog-header">
+      <div>
+        <h2 id="dialog-title">New collection</h2>
+        <p>Create a collection for a topic you want to learn.</p>
+      </div>
+
+      <button
+        type="button"
+        class="dialog-close"
+        (click)="closeCreateDialog()"
+        aria-label="Close"
+      >
+        ×
+      </button>
     </div>
+
+    <form (ngSubmit)="createCategory()">
+      <div class="form-field">
+        <label for="collection-name">Name</label>
+
+        <input
+          id="collection-name"
+          type="text"
+          maxlength="100"
+          placeholder="e.g. Indian Polity"
+          [(ngModel)]="newCategoryName"
+          name="collectionName"
+          required
+          autofocus
+        />
+      </div>
+
+      <div class="form-field">
+        <label for="collection-description">
+          Description
+          <span class="optional-label">Optional</span>
+        </label>
+
+        <textarea
+          id="collection-description"
+          rows="3"
+          maxlength="300"
+          placeholder="What is this collection about?"
+          [(ngModel)]="newCategoryDescription"
+          name="collectionDescription"
+        ></textarea>
+      </div>
+
+      <p class="form-error" *ngIf="createError">
+        {{ createError }}
+      </p>
+
+      <div class="dialog-actions">
+        <button
+          type="button"
+          class="cancel-button"
+          (click)="closeCreateDialog()"
+          [disabled]="isCreating"
+        >
+          Cancel
+        </button>
+
+        <button
+          type="submit"
+          class="dialog-create-button"
+          [disabled]="isCreating || !newCategoryName.trim()"
+        >
+          {{ isCreating ? "Creating..." : "Create collection" }}
+        </button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<!-- Rename collection dialog -->
+<div
+  class="dialog-backdrop"
+  *ngIf="showRenameDialog"
+  (click)="closeRenameDialog()"
+>
+  <section
+    class="create-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="rename-dialog-title"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="dialog-header">
+      <div>
+        <h2 id="rename-dialog-title">Rename collection</h2>
+        <p>Update the name or description of this collection.</p>
+      </div>
+
+      <button
+        type="button"
+        class="dialog-close"
+        (click)="closeRenameDialog()"
+        aria-label="Close"
+      >
+        ×
+      </button>
+    </div>
+
+    <form (ngSubmit)="saveRename()">
+      <div class="form-field">
+        <label for="rename-collection-name">Name</label>
+
+        <input
+          id="rename-collection-name"
+          type="text"
+          maxlength="100"
+          [(ngModel)]="renameCategoryName"
+          name="renameCollectionName"
+          required
+        />
+      </div>
+
+      <div class="form-field">
+        <label for="rename-collection-description">
+          Description
+          <span class="optional-label">Optional</span>
+        </label>
+
+        <textarea
+          id="rename-collection-description"
+          rows="3"
+          maxlength="300"
+          [(ngModel)]="renameCategoryDescription"
+          name="renameCollectionDescription"
+        ></textarea>
+      </div>
+
+      <p class="form-error" *ngIf="renameError">
+        {{ renameError }}
+      </p>
+
+      <div class="dialog-actions">
+        <button
+          type="button"
+          class="cancel-button"
+          (click)="closeRenameDialog()"
+          [disabled]="isRenaming"
+        >
+          Cancel
+        </button>
+
+        <button
+          type="submit"
+          class="dialog-create-button"
+          [disabled]="isRenaming || !renameCategoryName.trim()"
+        >
+          {{ isRenaming ? "Saving..." : "Save changes" }}
+        </button>
+      </div>
+    </form>
   </section>
 </div>

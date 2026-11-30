@@ -62,23 +62,22 @@
 /* Progress */
 
 .progress-section {
-  margin-bottom: 28px;
+  margin-bottom: 24px;
 }
 
 .progress-label {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
+  justify-content: flex-start;
+  margin-bottom: 10px;
   color: var(--color-text-secondary);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .question-progress {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
 }
 
 .question-progress strong {
@@ -87,22 +86,8 @@
   font-weight: 700;
 }
 
-.score-progress {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
-}
-
-.score-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #269b59;
-}
-
 .progress-track {
-  height: 8px;
+  height: 6px;
   overflow: hidden;
   border-radius: 20px;
   background: #e9e8f3;
@@ -118,20 +103,19 @@
 /* Question card */
 
 .question-card {
-  padding: 28px 23px;
-  margin-bottom: 28px;
+  padding: 24px 22px;
+  margin-bottom: 24px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
-  box-shadow: 0 5px 22px rgba(30, 30, 60, 0.055);
 }
 
 .question-card .eyebrow {
-  color: var(--color-primary);
+  color: var(--color-text-secondary);
 }
 
 .question-card h2 {
-  margin: 10px 0 0;
+  margin: 16px 0 0;
   font-size: clamp(20px, 5vw, 24px);
   line-height: 1.5;
   font-weight: 650;
@@ -177,6 +161,22 @@
 .answer-section textarea:disabled {
   background: #f4f4f8;
   opacity: 1;
+}
+
+/* Practice answer area */
+
+.answer-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.answer-section label {
+  margin-bottom: 10px;
+}
+
+.answer-section textarea {
+  min-height: 90px;
+  max-height: 180px;
 }
 
 /* Main action buttons */

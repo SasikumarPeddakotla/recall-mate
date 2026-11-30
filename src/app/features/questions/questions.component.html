@@ -1,479 +1,768 @@
 <div class="questions-container">
-  <!-- Header -->
-  <header class="page-header">
-    <button
-      class="back-button"
-      type="button"
-      (click)="goBack()"
-      aria-label="Back to categories"
-    >
-      ←
-    </button>
+  <ng-container *ngIf="!selectedQuestion; else questionDetailView">
+    <!-- Collection header -->
+    <header class="collection-header">
+      <button
+        class="back-button"
+        type="button"
+        (click)="goBack()"
+        aria-label="Back to library"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path d="M15 18l-6-6 6-6"></path>
+        </svg>
+      </button>
 
-    <div class="header-info">
-      <h1>{{ category?.name }}</h1>
-      <p>{{ questions.length }} questions</p>
-    </div>
+      <div class="collection-header-info">
+        <h1>{{ category?.name }}</h1>
+        <p>{{ collectionSubtitle }}</p>
+      </div>
 
-    <div class="header-actions">
       <div class="menu-wrapper">
         <button
-          class="menu-button"
+          class="collection-menu-button"
           type="button"
           (click)="showHeaderMenu = !showHeaderMenu"
-          aria-label="More actions"
+          aria-label="Collection actions"
           [attr.aria-expanded]="showHeaderMenu"
         >
-          ⋮
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="5" cy="12" r="1.7"></circle>
+            <circle cx="12" cy="12" r="1.7"></circle>
+            <circle cx="19" cy="12" r="1.7"></circle>
+          </svg>
         </button>
 
-        @if (showHeaderMenu) {
-          <div class="header-menu">
-            <button
-              type="button"
-              (click)="showHeaderMenu = false; openBulkForm()"
-            >
-              Bulk add
-            </button>
+        <div class="header-menu" *ngIf="showHeaderMenu">
+          <button
+            type="button"
+            (click)="showHeaderMenu = false; openBulkForm()"
+          >
+            Bulk add
+          </button>
 
-            <button
-              type="button"
-              (click)="showHeaderMenu = false; showImportForm = !showImportForm"
-            >
-              Import
-            </button>
+          <button
+            type="button"
+            (click)="showHeaderMenu = false; openImportForm()"
+          >
+            Import questions
+          </button>
 
-            <button
-              type="button"
-              (click)="showHeaderMenu = false; exportQuestions()"
-            >
-              Export
-            </button>
-          </div>
-        }
+          <button
+            type="button"
+            (click)="showHeaderMenu = false; exportQuestions()"
+          >
+            Export questions
+          </button>
+        </div>
       </div>
+    </header>
 
-      <button
-        class="add-button"
-        type="button"
-        (click)="openCreateForm()"
-        aria-label="Add question"
-      >
-        +
-      </button>
-    </div>
-  </header>
-
-  <!-- Success messages -->
-  <p class="success-message" *ngIf="importMessage">
-    {{ importMessage }}
-  </p>
-
-  <p class="success-message" *ngIf="bulkMessage && !showBulkForm">
-    {{ bulkMessage }}
-  </p>
-
-  <!-- Import questions form -->
-  <section class="form-card import-card" *ngIf="showImportForm">
-    <div class="bulk-header">
-      <div>
-        <h2>Import questions</h2>
-        <p>Import questions into {{ category?.name }}.</p>
-      </div>
-
-      <button
-        type="button"
-        class="close-button"
-        aria-label="Close import form"
-        (click)="showImportForm = false"
-      >
-        ✕
-      </button>
-    </div>
-
-    <div class="import-section">
-      <label for="questions-import-file">Select JSON file</label>
-
-      <input
-        id="questions-import-file"
-        type="file"
-        accept=".json,application/json"
-        (change)="onImportFileSelected($event)"
-      />
-
-      <p class="field-hint" *ngIf="importFileName">
-        Selected: {{ importFileName }}
-      </p>
-
-      <div class="import-file-info" *ngIf="importQuestions.length > 0">
-        <span class="file-icon">📄</span>
-
+    <!-- Practice -->
+    <section class="practice-panel" *ngIf="questions.length > 0">
+      <div class="practice-panel-header">
         <div>
-          <strong>{{ importQuestions.length }} questions found</strong>
-          <p>File validated and ready to import.</p>
+          <h2>Practice</h2>
+          <p>{{ questions.length }} questions available</p>
         </div>
       </div>
 
-      <p class="error-message" *ngIf="importError">
-        {{ importError }}
-      </p>
-    </div>
+      <button type="button" class="practice-button" (click)="startPractice()">
+        <span class="practice-button-content">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5v14l11-7z"></path>
+          </svg>
+          <span>Start practice</span>
+        </span>
 
-    <div class="form-actions">
-      <button
-        type="button"
-        class="cancel-button"
-        (click)="showImportForm = false"
-      >
-        Cancel
+        <span class="practice-count">{{ questions.length }}</span>
       </button>
 
       <button
         type="button"
-        class="save-button import-submit-button"
-        [disabled]="importQuestions.length === 0 || isImporting"
-        (click)="importQuestionsNow()"
+        class="practice-bookmarks-button"
+        [disabled]="!hasBookmarkedQuestions"
+        (click)="startBookmarkedPractice()"
       >
-        {{ isImporting ? "Importing..." : "Import questions" }}
+        <span class="bookmark-practice-content">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+          >
+            <path d="M6 4h12v17l-6-4-6 4z"></path>
+          </svg>
+
+          <span>Practice bookmarks</span>
+        </span>
+
+        <span class="practice-count">{{ bookmarkedCount }}</span>
       </button>
-    </div>
-  </section>
+    </section>
 
-  <!-- Create / Edit question form -->
-  <section class="form-card" *ngIf="showForm">
-    <h2>
-      {{ editingId !== null ? "Edit question" : "Add question" }}
-    </h2>
-
-    <label for="question-text">Question</label>
-
-    <textarea
-      id="question-text"
-      [(ngModel)]="questionText"
-      placeholder="Enter your question..."
-      rows="3"
-      maxlength="1000"
-    ></textarea>
-
-    <label for="answer-text">Answer</label>
-
-    <textarea
-      id="answer-text"
-      [(ngModel)]="answerText"
-      placeholder="Enter the correct answer..."
-      rows="2"
-      maxlength="1000"
-    ></textarea>
-
-    <label for="accepted-answers">Other acceptable answers (optional)</label>
-
-    <textarea
-      id="accepted-answers"
-      [(ngModel)]="acceptedAnswersText"
-      placeholder="Enter each answer on a new line&#10;Example:&#10;Dadabhai Nauroji&#10;D. Naoroji"
-      rows="4"
-      maxlength="1000"
-    ></textarea>
-
-    <p class="field-hint">Enter each alternative answer on a separate line.</p>
-
-    <div class="form-actions">
-      <button type="button" class="cancel-button" (click)="resetForm()">
-        Cancel
-      </button>
-
-      <button
-        type="button"
-        class="save-button"
-        [disabled]="!questionText.trim() || !answerText.trim()"
-        (click)="saveQuestion()"
-      >
-        {{ editingId !== null ? "Update" : "Save question" }}
-      </button>
-    </div>
-  </section>
-
-  <!-- Bulk question form -->
-  <section class="bulk-form" *ngIf="showBulkForm">
-    <div class="bulk-header">
+    <!-- Question bank heading -->
+    <section class="question-bank-heading">
       <div>
-        <h2>Bulk add questions</h2>
-        <p>Add multiple questions at once.</p>
+        <h2>Questions</h2>
+        <p>{{ questions.length }} questions</p>
       </div>
 
       <button
         type="button"
-        class="close-button"
-        aria-label="Close bulk form"
-        (click)="closeBulkForm()"
+        class="add-question-button"
+        (click)="openCreateForm()"
       >
-        ✕
-      </button>
-    </div>
-
-    <article
-      class="bulk-question-card"
-      *ngFor="let item of bulkQuestions; let i = index"
-    >
-      <div class="bulk-question-header">
-        <h3>Question {{ i + 1 }}</h3>
-
-        <button
-          type="button"
-          class="remove-button"
-          *ngIf="bulkQuestions.length > 1"
-          (click)="removeBulkQuestion(i)"
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
         >
-          Remove
-        </button>
-      </div>
-
-      <label>Question</label>
-
-      <textarea
-        [(ngModel)]="item.question"
-        placeholder="Enter your question..."
-        rows="3"
-        maxlength="1000"
-      ></textarea>
-
-      <label>Answer</label>
-
-      <textarea
-        [(ngModel)]="item.answer"
-        placeholder="Enter the correct answer..."
-        rows="2"
-        maxlength="1000"
-      ></textarea>
-
-      <label for="accepted-answers">Other acceptable answers (optional)</label>
-
-      <textarea
-        id="accepted-answers"
-        [(ngModel)]="acceptedAnswersText"
-        placeholder="Enter each answer on a new line&#10;Example:&#10;Dadabhai Nauroji&#10;D. Naoroji"
-        rows="4"
-        maxlength="1000"
-      ></textarea>
-
-      <p class="field-hint">
-        Enter each alternative answer on a separate line.
-      </p>
-    </article>
-
-    <button
-      type="button"
-      class="add-another-button"
-      (click)="addBulkQuestion()"
-    >
-      + Add another question
-    </button>
-
-    <div class="bulk-actions">
-      <button type="button" class="cancel-button" (click)="closeBulkForm()">
-        Cancel
+          <path d="M12 5v14M5 12h14"></path>
+        </svg>
+        <span>Add</span>
       </button>
+    </section>
 
-      <button
-        type="button"
-        class="save-button"
-        [disabled]="isBulkSaving"
-        (click)="saveBulkQuestions()"
-      >
-        {{ isBulkSaving ? "Saving..." : "Save all questions" }}
-      </button>
-    </div>
+    <!-- Success messages -->
+    <p class="success-message" *ngIf="importMessage">
+      {{ importMessage }}
+    </p>
 
-    <p class="field-hint" *ngIf="bulkMessage">
+    <p class="success-message" *ngIf="bulkMessage">
       {{ bulkMessage }}
     </p>
-  </section>
 
-  <!-- Empty category state -->
-  <section class="empty-state" *ngIf="questions.length === 0 && !showForm">
-    <div class="empty-icon">✍️</div>
+    <!-- Empty category state -->
+    <section class="empty-state" *ngIf="questions.length === 0">
+      <div class="empty-icon">✍️</div>
 
-    <h2>No questions yet</h2>
+      <h2>No questions yet</h2>
 
-    <p>
-      Start adding questions to this category. You can practise them whenever
-      you want.
-    </p>
+      <p>
+        Start adding questions to this category. You can practise them whenever
+        you want.
+      </p>
 
-    <button type="button" class="add-button" (click)="openCreateForm()">
-      +
-    </button>
-  </section>
+      <button type="button" class="add-button" (click)="openCreateForm()">
+        +
+      </button>
+    </section>
 
-  <!-- No search matches -->
-  <section
-    class="empty-state"
-    *ngIf="questions.length > 0 && filteredQuestions.length === 0"
-  >
-    <div class="empty-icon">🔍</div>
+    <!-- Question search and filter -->
+    <section class="question-search" *ngIf="questions.length > 0">
+      <div class="search-toolbar">
+        <div class="search-input-wrapper">
+          <span class="search-icon" aria-hidden="true">⌕</span>
 
-    <h2>
-      {{
-        showBookmarkedOnly && !searchTerm.trim()
-          ? "No bookmarked questions"
-          : "No matching questions"
-      }}
-    </h2>
-
-    <p>
-      {{
-        showBookmarkedOnly && !searchTerm.trim()
-          ? "Bookmark some questions to see them here."
-          : "We couldn't find any questions matching your search and filter."
-      }}
-    </p>
-
-    <button type="button" class="save-button" (click)="clearSearch()">
-      Clear search
-    </button>
-
-    <button
-      *ngIf="showBookmarkedOnly"
-      type="button"
-      class="cancel-button"
-      (click)="setBookmarkFilter(false)"
-    >
-      Show all questions
-    </button>
-  </section>
-
-  <!-- Practice buttons -->
-  <div class="practice-actions" *ngIf="questions.length > 0">
-    <button
-      class="practice-bookmarks-button"
-      type="button"
-      [disabled]="!hasBookmarkedQuestions"
-      (click)="startBookmarkedPractice()"
-    >
-      Practice bookmarks ({{ bookmarkedCount }})
-    </button>
-    <button class="practice-button" type="button" (click)="startPractice()">
-      Practice all ({{ questions.length }}) →
-    </button>
-  </div>
-
-  <!-- Question search and filter -->
-  <section class="question-search" *ngIf="questions.length > 0">
-    <div class="search-toolbar">
-      <div class="search-input-wrapper">
-        <span class="search-icon" aria-hidden="true">⌕</span>
-
-        <input
-          type="search"
-          [(ngModel)]="searchTerm"
-          placeholder="Search questions or answers..."
-          aria-label="Search questions, answers, and alternative answers"
-          autocomplete="off"
-        />
-
-        <button
-          *ngIf="searchTerm"
-          type="button"
-          class="clear-search-button"
-          (click)="clearSearch()"
-          aria-label="Clear question search"
-        >
-          ×
-        </button>
-      </div>
-
-      <div class="filter-menu-wrapper">
-        <button
-          type="button"
-          class="filter-button"
-          [class.active]="showBookmarkedOnly"
-          (click)="showFilterMenu = !showFilterMenu"
-          aria-label="Filter questions"
-          [attr.aria-expanded]="showFilterMenu"
-        >
-          <span>☷</span>
-        </button>
-
-        <div class="filter-dropdown" *ngIf="showFilterMenu">
-          <button
-            type="button"
-            [class.selected]="!showBookmarkedOnly"
-            (click)="setBookmarkFilter(false)"
-          >
-            <span>All questions</span>
-            <span class="filter-option-count">{{ questions.length }}</span>
-            <span *ngIf="!showBookmarkedOnly">✓</span>
-          </button>
+          <input
+            type="search"
+            [(ngModel)]="searchTerm"
+            placeholder="Search questions or answers..."
+            aria-label="Search questions, answers, and alternative answers"
+            autocomplete="off"
+          />
 
           <button
+            *ngIf="searchTerm"
             type="button"
-            [class.selected]="showBookmarkedOnly"
-            (click)="setBookmarkFilter(true)"
+            class="clear-search-button"
+            (click)="clearSearch()"
+            aria-label="Clear question search"
           >
-            <span>★ Bookmarked questions</span>
-            <span class="filter-option-count">{{ bookmarkedCount }}</span>
-            <span *ngIf="showBookmarkedOnly">✓</span>
+            ×
           </button>
         </div>
-      </div>
-    </div>
 
-    <p class="search-count" *ngIf="searchTerm.trim() || showBookmarkedOnly">
-      {{ filteredQuestionCount }}
-      {{ filteredQuestionCount === 1 ? "question" : "questions" }}
-      found
-    </p>
-  </section>
-
-  <!-- Filtered question list -->
-  <section class="question-list">
-    <article
-      class="question-card"
-      *ngFor="let item of filteredQuestions; let i = index"
-    >
-      <div class="question-number">
-        {{ i + 1 }}
-      </div>
-
-      <div class="question-content">
-        <h3>{{ item.question }}</h3>
-
-        <p class="answer-preview">
-          {{ item.answer }}
-        </p>
-
-        <p
-          class="accepted-answers-preview"
-          *ngFor="let acceptedAnswer of item.acceptedAnswers"
-        >
-          {{ acceptedAnswer }}
-        </p>
-
-        <div class="question-actions">
-          <button type="button" (click)="openEditForm(item)">Edit</button>
-
+        <div class="filter-menu-wrapper">
           <button
             type="button"
-            class="delete-button"
-            (click)="deleteQuestion(item)"
+            class="filter-button"
+            [class.active]="showBookmarkedOnly"
+            (click)="showFilterMenu = !showFilterMenu"
+            aria-label="Filter questions"
+            [attr.aria-expanded]="showFilterMenu"
           >
-            Delete
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+            >
+              <path d="M4 6h16M7 12h10M10 18h4"></path>
+            </svg>
+            <span>Filter</span>
           </button>
+
+          <div class="filter-dropdown" *ngIf="showFilterMenu">
+            <button
+              type="button"
+              [class.selected]="!showBookmarkedOnly"
+              (click)="setBookmarkFilter(false)"
+            >
+              <span>All questions</span>
+              <span class="filter-option-count">{{ questions.length }}</span>
+              <span *ngIf="!showBookmarkedOnly">✓</span>
+            </button>
+
+            <button
+              type="button"
+              [class.selected]="showBookmarkedOnly"
+              (click)="setBookmarkFilter(true)"
+            >
+              <span>Bookmarked</span>
+              <span class="filter-option-count">{{ bookmarkedCount }}</span>
+              <span *ngIf="showBookmarkedOnly">✓</span>
+            </button>
+          </div>
         </div>
       </div>
+
+      <div
+        class="question-list-context"
+        *ngIf="searchTerm.trim() || showBookmarkedOnly"
+      >
+        <span>
+          {{ showBookmarkedOnly ? "Bookmarked" : "Search results" }}
+        </span>
+
+        <span class="context-count">
+          {{ filteredQuestionCount }}
+        </span>
+
+        <button
+          type="button"
+          class="reset-filter-button"
+          (click)="clearSearch(); setBookmarkFilter(false)"
+        >
+          Reset
+        </button>
+      </div>
+    </section>
+
+    <!-- No search matches -->
+    <section
+      class="empty-state"
+      *ngIf="questions.length > 0 && filteredQuestions.length === 0"
+    >
+      <div class="empty-icon">🔍</div>
+
+      <h2>
+        {{
+          showBookmarkedOnly && !searchTerm.trim()
+            ? "No bookmarked questions"
+            : "No matching questions"
+        }}
+      </h2>
+
+      <p>
+        {{
+          showBookmarkedOnly && !searchTerm.trim()
+            ? "Bookmark some questions to see them here."
+            : "We couldn't find any questions matching your search and filter."
+        }}
+      </p>
+
+      <button type="button" class="save-button" (click)="clearSearch()">
+        Clear search
+      </button>
 
       <button
+        *ngIf="showBookmarkedOnly"
         type="button"
-        class="bookmark-button"
-        [class.bookmarked]="item.isBookmarked"
-        (click)="toggleBookmark(item)"
-        [attr.aria-label]="
-          item.isBookmarked ? 'Remove bookmark' : 'Bookmark question'
-        "
-        [attr.aria-pressed]="!!item.isBookmarked"
+        class="cancel-button"
+        (click)="setBookmarkFilter(false)"
       >
-        {{ item.isBookmarked ? "★" : "☆" }}
+        Show all questions
       </button>
-    </article>
-  </section>
+    </section>
+
+    <!-- Question list -->
+    <section class="question-list">
+      <article
+        class="question-card"
+        *ngFor="let item of filteredQuestions; let i = index"
+      >
+        <details class="question-details">
+          <summary class="question-row">
+            <div class="question-number">
+              {{ i + 1 }}
+            </div>
+
+            <div class="question-content">
+              <h3>{{ item.question }}</h3>
+            </div>
+
+            <span class="expand-icon" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="m9 18 6-6-6-6"></path>
+              </svg>
+            </span>
+
+            <button
+              type="button"
+              class="bookmark-button"
+              [class.bookmarked]="item.isBookmarked"
+              (click)="toggleBookmark(item); $event.preventDefault()"
+              [attr.aria-label]="
+                item.isBookmarked ? 'Remove bookmark' : 'Bookmark question'
+              "
+              [attr.aria-pressed]="!!item.isBookmarked"
+            >
+              {{ item.isBookmarked ? "★" : "☆" }}
+            </button>
+          </summary>
+
+          <div class="question-detail-content">
+            <div class="answer-section">
+              <span class="detail-label">Answer</span>
+              <p class="answer-preview">{{ item.answer }}</p>
+            </div>
+
+            <div
+              class="accepted-answers-section"
+              *ngIf="item.acceptedAnswers?.length"
+            >
+              <span class="detail-label">Accepted answers</span>
+
+              <ul>
+                <li *ngFor="let acceptedAnswer of item.acceptedAnswers">
+                  {{ acceptedAnswer }}
+                </li>
+              </ul>
+            </div>
+
+            <div class="question-actions">
+              <button type="button" (click)="openEditForm(item)">Edit</button>
+
+              <button
+                type="button"
+                class="delete-button"
+                (click)="deleteQuestion(item)"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </details>
+      </article>
+    </section>
+  </ng-container>
+
+  <!-- Question detail view -->
+  <ng-template #questionDetailView>
+    <section class="question-detail-page" *ngIf="selectedQuestion">
+      <!-- Header -->
+      <header class="detail-header">
+        <button
+          type="button"
+          class="detail-back-button"
+          (click)="closeQuestionDetail()"
+          aria-label="Back to question bank"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M15 18l-6-6 6-6"></path>
+          </svg>
+        </button>
+
+        <div class="detail-header-info">
+          <span class="detail-eyebrow">QUESTION DETAIL</span>
+          <p>{{ category?.name }}</p>
+        </div>
+      </header>
+
+      <!-- Question -->
+      <section class="detail-question-section">
+        <div class="detail-section-heading">
+          <span>QUESTION</span>
+
+          <button
+            type="button"
+            class="detail-bookmark-button"
+            [class.bookmarked]="selectedQuestion.isBookmarked"
+            (click)="toggleBookmark(selectedQuestion)"
+            [attr.aria-label]="
+              selectedQuestion.isBookmarked
+                ? 'Remove bookmark'
+                : 'Bookmark question'
+            "
+            [attr.aria-pressed]="!!selectedQuestion.isBookmarked"
+          >
+            {{ selectedQuestion.isBookmarked ? "★" : "☆" }}
+          </button>
+        </div>
+
+        <h1>{{ selectedQuestion.question }}</h1>
+      </section>
+
+      <!-- Answer -->
+      <section class="detail-answer-section">
+        <span class="detail-section-heading">ANSWER</span>
+
+        <div class="detail-answer-content">
+          {{ selectedQuestion.answer }}
+        </div>
+      </section>
+
+      <!-- Accepted answers -->
+      <section
+        class="detail-accepted-section"
+        *ngIf="selectedQuestion.acceptedAnswers?.length"
+      >
+        <span class="detail-section-heading">ACCEPTED ANSWERS</span>
+
+        <ul>
+          <li *ngFor="let acceptedAnswer of selectedQuestion.acceptedAnswers">
+            {{ acceptedAnswer }}
+          </li>
+        </ul>
+      </section>
+
+      <!-- Actions -->
+      <section class="detail-actions">
+        <button
+          type="button"
+          class="detail-edit-button"
+          (click)="editSelectedQuestion()"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"></path>
+          </svg>
+          Edit question
+        </button>
+
+        <button
+          type="button"
+          class="detail-delete-button"
+          (click)="deleteSelectedQuestion()"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M3 6h18M8 6V4h8v2m-7 0 1 14h6l1-14"></path>
+          </svg>
+          Delete question
+        </button>
+      </section>
+    </section>
+  </ng-template>
+
+  <!-- ================================================= -->
+  <!-- MODAL DIALOGS -->
+  <!-- ================================================= -->
+
+  <!-- Add / Edit Question Dialog -->
+  <div
+    class="dialog-overlay"
+    *ngIf="dialogMode === 'question'"
+    (click)="closeDialog()"
+  >
+    <section
+      class="dialog dialog-question"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="editingId !== null ? 'Edit question' : 'Add question'"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="dialog-header">
+        <div>
+          <h2>{{ editingId !== null ? "Edit question" : "Add question" }}</h2>
+          <p>
+            {{
+              editingId !== null
+                ? "Update the question and answer."
+                : "Add a question to this collection."
+            }}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="close-button"
+          aria-label="Close dialog"
+          (click)="closeDialog()"
+        >
+          ✕
+        </button>
+      </header>
+
+      <div class="dialog-body">
+        <label for="question-text">Question</label>
+
+        <textarea
+          id="question-text"
+          [(ngModel)]="questionText"
+          placeholder="Enter your question..."
+          rows="3"
+          maxlength="1000"
+        ></textarea>
+
+        <label for="answer-text">Answer</label>
+
+        <textarea
+          id="answer-text"
+          [(ngModel)]="answerText"
+          placeholder="Enter the correct answer..."
+          rows="2"
+          maxlength="1000"
+        ></textarea>
+
+        <label for="accepted-answers">
+          Other acceptable answers (optional)
+        </label>
+
+        <textarea
+          id="accepted-answers"
+          [(ngModel)]="acceptedAnswersText"
+          placeholder="Enter each answer on a new line&#10;Example:&#10;Dadabhai Nauroji&#10;D. Naoroji"
+          rows="3"
+          maxlength="1000"
+        ></textarea>
+
+        <p class="field-hint">
+          Enter each alternative answer on a separate line.
+        </p>
+      </div>
+
+      <footer class="dialog-actions">
+        <button type="button" class="cancel-button" (click)="resetForm()">
+          Cancel
+        </button>
+
+        <button
+          type="button"
+          class="save-button"
+          [disabled]="!questionText.trim() || !answerText.trim()"
+          (click)="saveQuestion()"
+        >
+          {{ editingId !== null ? "Update question" : "Save question" }}
+        </button>
+      </footer>
+    </section>
+  </div>
+
+  <!-- Bulk Add Dialog -->
+  <div
+    class="dialog-overlay"
+    *ngIf="dialogMode === 'bulk'"
+    (click)="closeBulkForm()"
+  >
+    <section
+      class="dialog dialog-bulk"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Bulk add questions"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="dialog-header">
+        <div>
+          <h2>Bulk add questions</h2>
+          <p>Add multiple questions to {{ category?.name }}.</p>
+        </div>
+
+        <button
+          type="button"
+          class="close-button"
+          aria-label="Close dialog"
+          [disabled]="isBulkSaving"
+          (click)="closeBulkForm()"
+        >
+          ✕
+        </button>
+      </header>
+
+      <div class="dialog-body bulk-dialog-body">
+        <article
+          class="bulk-question-card"
+          *ngFor="let item of bulkQuestions; let i = index"
+        >
+          <div class="bulk-question-header">
+            <h3>Question {{ i + 1 }}</h3>
+
+            <button
+              type="button"
+              class="remove-button"
+              *ngIf="bulkQuestions.length > 1"
+              (click)="removeBulkQuestion(i)"
+            >
+              Remove
+            </button>
+          </div>
+
+          <label>Question</label>
+
+          <textarea
+            [(ngModel)]="item.question"
+            placeholder="Enter your question..."
+            rows="3"
+            maxlength="1000"
+          ></textarea>
+
+          <label>Answer</label>
+
+          <textarea
+            [(ngModel)]="item.answer"
+            placeholder="Enter the correct answer..."
+            rows="2"
+            maxlength="1000"
+          ></textarea>
+
+          <label>Other acceptable answers (optional)</label>
+
+          <textarea
+            [(ngModel)]="item.acceptedAnswers"
+            placeholder="Enter each answer on a new line..."
+            rows="2"
+            maxlength="1000"
+          ></textarea>
+
+          <p class="field-hint">
+            Enter each alternative answer on a separate line.
+          </p>
+        </article>
+
+        <button
+          type="button"
+          class="add-another-button"
+          (click)="addBulkQuestion()"
+        >
+          + Add another question
+        </button>
+
+        <p class="error-message" *ngIf="bulkMessage">
+          {{ bulkMessage }}
+        </p>
+      </div>
+
+      <footer class="dialog-actions">
+        <button
+          type="button"
+          class="cancel-button"
+          [disabled]="isBulkSaving"
+          (click)="closeBulkForm()"
+        >
+          Cancel
+        </button>
+
+        <button
+          type="button"
+          class="save-button"
+          [disabled]="isBulkSaving"
+          (click)="saveBulkQuestions()"
+        >
+          {{ isBulkSaving ? "Saving..." : "Save all questions" }}
+        </button>
+      </footer>
+    </section>
+  </div>
+
+  <!-- Import Dialog -->
+  <div
+    class="dialog-overlay"
+    *ngIf="dialogMode === 'import'"
+    (click)="closeDialog()"
+  >
+    <section
+      class="dialog dialog-import"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Import questions"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="dialog-header">
+        <div>
+          <h2>Import questions</h2>
+          <p>Import questions into {{ category?.name }}.</p>
+        </div>
+
+        <button
+          type="button"
+          class="close-button"
+          aria-label="Close dialog"
+          [disabled]="isImporting"
+          (click)="closeDialog()"
+        >
+          ✕
+        </button>
+      </header>
+
+      <div class="dialog-body">
+        <div class="import-section">
+          <label for="questions-import-file">Select JSON file</label>
+
+          <input
+            id="questions-import-file"
+            type="file"
+            accept=".json,application/json"
+            (change)="onImportFileSelected($event)"
+          />
+
+          <p class="field-hint" *ngIf="importFileName">
+            Selected: {{ importFileName }}
+          </p>
+
+          <div class="import-file-info" *ngIf="importQuestions.length > 0">
+            <span class="file-icon">📄</span>
+
+            <div>
+              <strong>{{ importQuestions.length }} questions found</strong>
+              <p>File validated and ready to import.</p>
+            </div>
+          </div>
+
+          <p class="error-message" *ngIf="importError">
+            {{ importError }}
+          </p>
+
+          <p class="success-message" *ngIf="importMessage">
+            {{ importMessage }}
+          </p>
+        </div>
+      </div>
+
+      <footer class="dialog-actions">
+        <button
+          type="button"
+          class="cancel-button"
+          [disabled]="isImporting"
+          (click)="closeDialog()"
+        >
+          Cancel
+        </button>
+
+        <button
+          type="button"
+          class="save-button import-submit-button"
+          [disabled]="importQuestions.length === 0 || isImporting"
+          (click)="importQuestionsNow()"
+        >
+          {{ isImporting ? "Importing..." : "Import questions" }}
+        </button>
+      </footer>
+    </section>
+  </div>
 </div>

@@ -29,7 +29,6 @@ export class PracticeComponent implements OnInit {
 
   userAnswer = '';
   hasChecked = false;
-  answerRevealed = false;
   isCorrect = false;
 
   score = 0;
@@ -129,16 +128,6 @@ export class PracticeComponent implements OnInit {
     }
   }
 
-  // Reveals the correct answer and records the question as skipped.
-  revealAnswer(): void {
-    if (this.hasChecked || this.hasSkipped) {
-      return;
-    }
-
-    this.answerRevealed = true;
-    this.skipQuestion();
-  }
-
   // Moves to the next question or completes the session.
   nextQuestion(): void {
     if (!this.hasChecked && !this.hasSkipped) {
@@ -163,7 +152,6 @@ export class PracticeComponent implements OnInit {
     this.userAnswer = '';
     this.hasChecked = false;
     this.hasSkipped = false;
-    this.answerRevealed = false;
     this.isCorrect = false;
   }
 
@@ -221,13 +209,16 @@ export class PracticeComponent implements OnInit {
     return this.results.filter((item) => item.status === 'skipped').length;
   }
 
-  // Skips the current question and records it in the results.
+  // Skips the current question and reveals the correct answer.
   skipQuestion(): void {
     if (this.hasChecked || this.hasSkipped) {
       return;
     }
 
     this.hasSkipped = true;
+
+    // Close the mobile keyboard when skipping.
+    this.answerInput?.nativeElement.blur();
 
     this.results.push({
       question: this.currentQuestion!,
@@ -329,7 +320,8 @@ export class PracticeComponent implements OnInit {
     this.currentQuestion!.isBookmarked = !this.currentQuestion!.isBookmarked;
   }
 
-  // Returns accepted answers other than the answer the user submitted.
+  // Returns accepted answers other than the main answer
+  // and the answer the user submitted.
   get remainingAcceptedAnswers(): string[] {
     const submittedAnswer = this.normalize(this.userAnswer);
 
@@ -338,7 +330,7 @@ export class PracticeComponent implements OnInit {
       ...(this.currentQuestion?.acceptedAnswers ?? []),
     ].filter((answer): answer is string => !!answer);
 
-    if (this.answerRevealed || this.hasSkipped || !this.isCorrect) {
+    if (this.hasSkipped || (this.hasChecked && !this.isCorrect)) {
       allAnswers.shift();
     }
 
