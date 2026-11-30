@@ -14,7 +14,7 @@ interface CategoryWithCount {
   questionCount: number;
 }
 
-type SortOption = 'name' | 'recent' | 'questions';
+type SortOption = 'recent' | 'name' | 'questions';
 
 @Component({
   selector: 'app-home',
@@ -27,7 +27,7 @@ export class HomeComponent implements OnInit {
   categories: CategoryWithCount[] = [];
 
   searchTerm = '';
-  sortOption: SortOption = 'name';
+  sortOption: SortOption = 'recent';
 
   isLoading = true;
 
