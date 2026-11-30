@@ -345,6 +345,8 @@ export class HomeComponent implements OnInit {
     const exportData = {
       format: 'RecallMate',
       version: 1,
+      categoryName: item.category.name ?? '',
+      categoryDescription: item.category.description ?? '',
       questions: questions.map((question) => ({
         question: question.question,
         answer: question.answer,
