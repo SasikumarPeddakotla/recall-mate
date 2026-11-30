@@ -6,11 +6,17 @@ export interface ImportQuestion {
   acceptedAnswers: string[];
 }
 
+export interface RecallMateImport {
+  categoryName: string;
+  categoryDescription: string;
+  questions: ImportQuestion[];
+}
+
 @Injectable({
   providedIn: 'root',
 })
 export class QuestionImportService {
-  validateImportFile(content: string): ImportQuestion[] {
+  validateImportFile(content: string): RecallMateImport {
     const data = JSON.parse(content);
 
     if (
@@ -19,6 +25,17 @@ export class QuestionImportService {
       !Array.isArray(data.questions)
     ) {
       throw new Error('This is not a valid RecallMate export file.');
+    }
+
+    if (typeof data.categoryName !== 'string' || !data.categoryName.trim()) {
+      throw new Error('The file does not contain a valid collection name.');
+    }
+
+    if (
+      data.categoryDescription !== undefined &&
+      typeof data.categoryDescription !== 'string'
+    ) {
+      throw new Error('The collection description is invalid.');
     }
 
     if (data.questions.length === 0) {
@@ -59,7 +76,11 @@ export class QuestionImportService {
       });
     }
 
-    return parsedQuestions;
+    return {
+      categoryName: data.categoryName.trim(),
+      categoryDescription: data.categoryDescription?.trim() ?? '',
+      questions: parsedQuestions,
+    };
   }
 
   filterDuplicates(

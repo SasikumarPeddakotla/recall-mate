@@ -161,7 +161,7 @@ export class CategoriesComponent implements OnInit {
       const content = await file.text();
 
       this.importQuestions =
-        this.questionImportService.validateImportFile(content);
+        this.questionImportService.validateImportFile(content).questions;
 
       this.importFileName = file.name;
     } catch (error) {

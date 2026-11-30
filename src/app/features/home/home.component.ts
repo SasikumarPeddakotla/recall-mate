@@ -7,6 +7,8 @@ import { Category } from '../../core/database/models/category.model';
 import { CategoryService } from '../categories/category.service';
 import { QuestionService } from '../questions/question.service';
 
+import { QuestionImportService } from '../../core/services/question-import.service';
+
 interface CategoryWithCount {
   category: Category;
   questionCount: number;
@@ -44,9 +46,13 @@ export class HomeComponent implements OnInit {
   renameError = '';
   isRenaming = false;
 
+  isImporting = false;
+  importError = '';
+
   constructor(
     private categoryService: CategoryService,
     private questionService: QuestionService,
+    private questionImportService: QuestionImportService,
     private router: Router,
   ) {}
 
@@ -162,6 +168,88 @@ export class HomeComponent implements OnInit {
       this.createError = 'Unable to create the collection.';
     } finally {
       this.isCreating = false;
+    }
+  }
+
+  async onImportFileSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+
+    if (!file) return;
+
+    this.importError = '';
+    this.isImporting = true;
+
+    try {
+      const content = await file.text();
+
+      const importData = this.questionImportService.validateImportFile(content);
+
+      let categoryName = importData.categoryName.trim();
+
+      if (!categoryName) {
+        this.importError = 'The imported file has no collection name.';
+        return;
+      }
+
+      // Check for duplicate collection names.
+      const existingCategories = await this.categoryService.getAll();
+
+      const duplicate = existingCategories.some(
+        (category) =>
+          category.name.trim().toLowerCase() === categoryName.toLowerCase(),
+      );
+
+      if (duplicate) {
+        const newName = window.prompt(
+          `"${categoryName}" already exists. Enter a new collection name:`,
+          `${categoryName} (Imported)`,
+        );
+
+        if (newName === null) return;
+
+        categoryName = newName.trim();
+
+        if (!categoryName) {
+          this.importError = 'Please enter a valid collection name.';
+          return;
+        }
+
+        const nameExists = existingCategories.some(
+          (category) =>
+            category.name.trim().toLowerCase() === categoryName.toLowerCase(),
+        );
+
+        if (nameExists) {
+          this.importError = 'A collection with that name already exists.';
+          return;
+        }
+      }
+
+      // Create the collection.
+      const categoryId = await this.categoryService.create(
+        categoryName,
+        importData.categoryDescription,
+      );
+
+      // Import the questions.
+      const importedCount = await this.questionService.createMany(
+        categoryId,
+        importData.questions,
+      );
+
+      await this.loadLibrary();
+
+      window.alert(
+        `Successfully imported ${importedCount} questions into "${categoryName}".`,
+      );
+    } catch (error) {
+      console.error('Unable to import collection:', error);
+      this.importError =
+        error instanceof Error ? error.message : 'Unable to import the file.';
+    } finally {
+      this.isImporting = false;
+      input.value = '';
     }
   }
 

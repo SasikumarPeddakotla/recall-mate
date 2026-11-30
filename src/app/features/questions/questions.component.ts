@@ -291,6 +291,8 @@ export class QuestionsComponent implements OnInit {
     const exportData = {
       format: 'RecallMate',
       version: 1,
+      categoryName: this.category?.name ?? '',
+      categoryDescription: this.category?.description ?? '',
       questions: this.questions.map((item) => ({
         question: item.question,
         answer: item.answer,
@@ -565,7 +567,7 @@ export class QuestionsComponent implements OnInit {
       const content = await file.text();
 
       this.importQuestions =
-        this.questionImportService.validateImportFile(content);
+        this.questionImportService.validateImportFile(content).questions;
 
       this.importFileName = file.name;
     } catch (error) {
