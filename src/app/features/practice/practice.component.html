@@ -234,7 +234,16 @@
           </button>
         </div>
 
-        <h2>{{ currentQuestion.question }}</h2>
+        <h2
+          [class.question-short]="currentQuestion.question.length <= 100"
+          [class.question-medium]="
+            currentQuestion.question.length > 100 &&
+            currentQuestion.question.length <= 200
+          "
+          [class.question-long]="currentQuestion.question.length > 200"
+        >
+          {{ currentQuestion.question }}
+        </h2>
       </section>
 
       <!-- Answer section -->

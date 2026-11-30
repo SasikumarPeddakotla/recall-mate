@@ -103,7 +103,7 @@
 /* Question card */
 
 .question-card {
-  padding: 24px 22px;
+  padding: 15px 22px;
   margin-bottom: 24px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -115,11 +115,23 @@
 }
 
 .question-card h2 {
-  margin: 16px 0 0;
-  font-size: clamp(20px, 5vw, 24px);
+  margin: 0;
   line-height: 1.5;
   font-weight: 650;
   overflow-wrap: anywhere;
+  transition: font-size 0.2s ease;
+}
+
+.question-card h2.question-short {
+  font-size: clamp(20px, 5vw, 24px);
+}
+
+.question-card h2.question-medium {
+  font-size: clamp(18px, 4.5vw, 21px);
+}
+
+.question-card h2.question-long {
+  font-size: clamp(16px, 4vw, 18px);
 }
 
 /* Answer input */
