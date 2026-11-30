@@ -768,21 +768,62 @@
 /* Merge Practice */
 
 .merge-practice-button {
-  padding: 8px 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
-  background: var(--color-surface, #fff);
-  color: var(--color-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  padding: 10px 14px;
+
+  border: 1px solid var(--color-primary);
+  border-radius: 12px;
+
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+
   font: inherit;
   font-size: 13px;
   font-weight: 600;
+
+  white-space: nowrap;
   cursor: pointer;
-  transition: all 0.2s ease;
+
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.merge-icon {
+  flex-shrink: 0;
+}
+
+.merge-arrow {
+  flex-shrink: 0;
+  opacity: 0.7;
+  transition: transform 0.2s ease;
 }
 
 .merge-practice-button:hover {
-  background: var(--color-primary-light);
+  background: var(--color-primary);
+  color: white;
   border-color: var(--color-primary);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.merge-practice-button:hover .merge-arrow {
+  transform: translateX(2px);
+}
+
+.merge-practice-button:active {
+  transform: translateY(0);
+}
+
+.merge-practice-button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
 }
 
 /* Dialog overlay */
